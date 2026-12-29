@@ -212,7 +212,7 @@ export default async function HomePage() {
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                     <Link href="/login" className={buttonClass('secondary', 'md')}>
-                      Đăng nhập bằng tài khoản demo
+                      Đăng nhập
                     </Link>
                   </div>
                 </>

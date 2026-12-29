@@ -60,7 +60,7 @@ npm run dev             # http://localhost:3000
 | Admin | `admin@vohoc.vn` | `Admin@12345` | Quản trị vai trò, môn học/chương |
 
 - Các tài khoản trên **chỉ được seed vào PGlite local** (`npm run db:reset` / `npm test`). Bản production (Vercel + Supabase) **không có** các tài khoản này.
-- Trang `/login` chỉ hiện khối "Tài khoản demo" khi chạy `npm run dev` (hoặc đặt `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS=true`); bản production ẩn khối này.
+- Trang `/login` không còn nút điền nhanh tài khoản demo (đã bỏ khỏi UI và bundle client để không phát tán mật khẩu demo); khi phát triển local hãy dùng bảng tài khoản ở trên.
 - Trên production: đăng ký tài khoản mới tại `/register`, sau đó nâng quyền bằng SQL (Supabase SQL Editor / MCP):
   ```sql
   UPDATE public.users SET role = 'admin' WHERE email = 'email-cua-ban';

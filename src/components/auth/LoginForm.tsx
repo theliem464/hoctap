@@ -8,7 +8,6 @@ import { apiFetch, errorMessage } from '@/lib/client-api';
 import { Alert } from '@/components/ui/Alert';
 import { Spinner } from '@/components/ui/Spinner';
 import { buttonClass, inputClass, labelClass } from '@/components/ui/styles';
-import { DEMO_ACCOUNTS } from '@/lib/demo';
 
 export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
@@ -36,16 +35,7 @@ export function LoginForm({ next }: { next: string }) {
     }
   }
 
-  function fillDemo(demoEmail: string, demoPassword: string) {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    setError(null);
-  }
-
   const registerHref = next !== '/' ? `/register?next=${encodeURIComponent(next)}` : '/register';
-  // Khối "Tài khoản demo" chỉ hiển thị ở môi trường dev (hoặc khi bật cờ tường minh);
-  // bản production (Vercel) không có tài khoản demo nên không hiển thị gợi ý này.
-  const showDemoAccounts = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === 'true';
 
   return (
     <div>
@@ -107,30 +97,6 @@ export function LoginForm({ next }: { next: string }) {
           </Link>
         </p>
       </form>
-
-      {showDemoAccounts ? (
-      <div className="mt-7 rounded-2xl border border-dashed border-line-strong bg-paper/60 p-4">
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-ink-muted">Tài khoản demo (chỉ môi trường local)</p>
-        <p className="mt-1 text-xs text-ink-muted">Bấm để điền nhanh thông tin đăng nhập:</p>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {DEMO_ACCOUNTS.map((account) => (
-            <button
-              key={account.email}
-              type="button"
-              onClick={() => fillDemo(account.email, account.password)}
-              className="rounded-xl border border-line bg-card px-3 py-2 text-left transition-colors hover:border-cobalt/40 hover:bg-cobalt-soft/40"
-            >
-              <span className="block text-xs font-bold text-ink">
-                {account.label} · {account.name}
-              </span>
-              <span className="mt-0.5 block truncate text-[11px] text-ink-muted">
-                {account.email} / {account.password}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-      ) : null}
     </div>
   );
 }
