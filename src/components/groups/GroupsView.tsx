@@ -384,8 +384,7 @@ export function GroupsView({
                         </button>
                       </div>
                       <p className={hintClass}>
-                        Người dùng cần có tài khoản Vở Học. Tài khoản demo: an@vohoc.vn, linh@vohoc.vn, duc@vohoc.vn,
-                        ha@vohoc.vn, mod@vohoc.vn.
+                        Người dùng cần có tài khoản Vở Học đăng ký bằng đúng email này trước khi được thêm vào nhóm.
                       </p>
                     </form>
                   ) : (

@@ -43,6 +43,9 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   const registerHref = next !== '/' ? `/register?next=${encodeURIComponent(next)}` : '/register';
+  // Khối "Tài khoản demo" chỉ hiển thị ở môi trường dev (hoặc khi bật cờ tường minh);
+  // bản production (Vercel) không có tài khoản demo nên không hiển thị gợi ý này.
+  const showDemoAccounts = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === 'true';
 
   return (
     <div>
@@ -105,6 +108,7 @@ export function LoginForm({ next }: { next: string }) {
         </p>
       </form>
 
+      {showDemoAccounts ? (
       <div className="mt-7 rounded-2xl border border-dashed border-line-strong bg-paper/60 p-4">
         <p className="text-xs font-bold uppercase tracking-[0.12em] text-ink-muted">Tài khoản demo (chỉ môi trường local)</p>
         <p className="mt-1 text-xs text-ink-muted">Bấm để điền nhanh thông tin đăng nhập:</p>
@@ -126,6 +130,7 @@ export function LoginForm({ next }: { next: string }) {
           ))}
         </div>
       </div>
+      ) : null}
     </div>
   );
 }

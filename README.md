@@ -2,7 +2,7 @@
 
 Nền tảng nơi sinh viên **đăng tài liệu / đề bài**, **nộp nhiều lời giải** dưới mỗi đề, **upvote**, **ghim đáp án chuẩn**, **thảo luận theo câu hỏi**, **lưu vào bộ sưu tập**, **theo dõi tiến độ ôn tập** và **kiểm duyệt nội dung** có kiểm soát.
 
-**Bản chạy production:** https://vo-hoc.vercel.app (Vercel) · database Supabase `vo-hoc` đã khoá Data API công khai · xem [`docs/04-supabase.md`](docs/04-supabase.md)
+**Bản chạy production:** https://vo-hoc.vercel.app (Vercel) · database Supabase `vo-hoc` đã khoá Data API công khai · **không còn tài khoản demo trên production** (tài khoản demo chỉ tồn tại ở seed local) · xem [`docs/04-supabase.md`](docs/04-supabase.md)
 
 - Giao diện tiếng Việt, phong cách "vở học" (academic notebook), desktop-first + responsive.
 - Markdown + LaTeX (KaTeX), xem trước PDF/ảnh/tài liệu ngay trong app.
@@ -46,9 +46,9 @@ npm run dev             # http://localhost:3000
 - Không cần cài PostgreSQL: DB mặc định là PGlite lưu tại `.data/pgdata`, tự migrate khi khởi động và tự seed khi rỗng.
 - File upload local nằm ở `storage/uploads/`.
 - Nên chạy `npm run db:reset` sau khi thay đổi seed/migration để có dữ liệu sạch.
-- **Nếu `.env.local` có `DATABASE_URL`** (ví dụ đang trỏ tới Supabase — xem [`docs/04-supabase.md`](docs/04-supabase.md)): app dùng database đó; `npm run db:migrate` chạy với database đó; `npm run test:e2e` vẫn luôn dùng PGlite riêng; còn `db:reset`/`db:seed` sẽ từ chối chạy. Muốn quay lại PGlite local: xoá/tạm comment dòng `DATABASE_URL` trong `.env.local`. Database Supabase đã seed sẵn dữ liệu demo (cùng tài khoản demo như trên) bằng `npm run db:seed:remote`.
+- **Nếu `.env.local` có `DATABASE_URL`** (ví dụ đang trỏ tới Supabase — xem [`docs/04-supabase.md`](docs/04-supabase.md)): app dùng database đó; `npm run db:migrate` chạy với database đó; `npm run test:e2e` vẫn luôn dùng PGlite riêng; còn `db:reset`/`db:seed` sẽ từ chối chạy. Muốn quay lại PGlite local: xoá/tạm comment dòng `DATABASE_URL` trong `.env.local`. Trên Supabase (production) **đã xoá toàn bộ tài khoản demo cùng nội dung của họ**; chỉ còn cây phân loại dùng chung (4 môn, 14 chương, 15 tag) để người dùng mới đăng ký và đăng bài ngay.
 
-### Tài khoản demo (seed)
+### Tài khoản demo (chỉ có ở seed local)
 
 | Vai trò | Email | Mật khẩu | Ghi chú |
 | --- | --- | --- | --- |
@@ -59,7 +59,13 @@ npm run dev             # http://localhost:3000
 | Moderator | `mod@vohoc.vn` | `Mod@12345` | Duyệt bài, xử lý báo cáo, ghim đáp án |
 | Admin | `admin@vohoc.vn` | `Admin@12345` | Quản trị vai trò, môn học/chương |
 
-Trang `/login` có nút điền nhanh tài khoản demo (chỉ dùng cho local).
+- Các tài khoản trên **chỉ được seed vào PGlite local** (`npm run db:reset` / `npm test`). Bản production (Vercel + Supabase) **không có** các tài khoản này.
+- Trang `/login` chỉ hiện khối "Tài khoản demo" khi chạy `npm run dev` (hoặc đặt `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS=true`); bản production ẩn khối này.
+- Trên production: đăng ký tài khoản mới tại `/register`, sau đó nâng quyền bằng SQL (Supabase SQL Editor / MCP):
+  ```sql
+  UPDATE public.users SET role = 'admin' WHERE email = 'email-cua-ban';
+  -- hoặc role = 'moderator'
+  ```
 
 ---
 
@@ -105,7 +111,7 @@ Sao chép `.env.example` → `.env.local` khi cần. Các biến chính:
    ```bash
    npm run db:migrate
    ```
-   Với PostgreSQL thật, app **không tự chạy migration lúc khởi động** (chỉ PGlite local/test tự migrate) — luôn chạy `npm run db:migrate` (hoặc MCP/SQL Editor với Supabase) trước khi start. Muốn có dữ liệu demo trên PostgreSQL/Supabase: `npm run db:seed:remote` (idempotent, đồng thời lưu 2 tệp mẫu vào `file_blobs`); nếu không, hãy đăng ký tài khoản đầu tiên rồi nâng role admin bằng SQL: `UPDATE users SET role = 'admin' WHERE email = '...';`.
+   Với PostgreSQL thật, app **không tự chạy migration lúc khởi động** (chỉ PGlite local/test tự migrate) — luôn chạy `npm run db:migrate` (hoặc MCP/SQL Editor với Supabase) trước khi start. `npm run db:seed:remote` tạo dữ liệu + tài khoản demo trên PostgreSQL (chỉ dùng cho môi trường staging/demo riêng; **không chạy trên production thật** vì sẽ tạo lại các tài khoản demo có mật khẩu công khai). Với production: đăng ký tài khoản đầu tiên qua `/register` rồi nâng role admin bằng SQL: `UPDATE public.users SET role = 'admin' WHERE email = '...';`.
 
    **Supabase**: dự án `vo-hoc` đã được tạo sẵn (ref `otbugelzvowtlprjelrc`, region `ap-southeast-1`) với schema đầy đủ và **đã khoá truy cập công khai**: RLS bật trên mọi bảng, không có policy cho `anon`/`authenticated`, thu hồi toàn bộ quyền của họ — gọi Data API bằng publishable/anon key trả `401 permission denied`. App kết nối Postgres trực tiếp qua pooler IPv4 bằng role backend riêng `vohoc_app` (chỉ DML + `BYPASSRLS`). Chi tiết, mô hình bảo mật và cách xoay mật khẩu: [`docs/04-supabase.md`](docs/04-supabase.md). Migration `0002_lockdown.sql` nằm trong `db/migrations/` để bất kỳ PostgreSQL nào khác cũng có thể áp dụng cùng cơ chế khoá.
 2. **Storage** — chọn 1 trong 3 driver qua `STORAGE_DRIVER`:

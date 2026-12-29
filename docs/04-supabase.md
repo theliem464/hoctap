@@ -48,7 +48,12 @@ Supabase tự động phơi schema `public` qua **Data API (PostgREST)** tại `
 - Extension `unaccent` nằm ở schema `extensions` (chuẩn Supabase); `public.immutable_unaccent(text)` là wrapper `IMMUTABLE` (`SET search_path = ''`) trỏ tới `extensions.unaccent`.
 - `db/migrations/0002_lockdown.sql` chứa phần bật RLS + thu hồi quyền `anon`/`authenticated` (chạy được cả trên PGlite/PostgreSQL thường vì chỉ đụng tới role khi chúng tồn tại); `db/migrations/0003_file_blobs.sql` tạo `file_blobs` + khoá quyền + cấp DML cho `vohoc_app`.
 - Migration đã áp dụng trên Supabase (ghi trong `public.schema_migrations`): `0001_init.sql`, `0002_lockdown.sql` (MCP `lockdown_public_api`, kèm grants DML cho `vohoc_app`), `0003_file_blobs.sql` (MCP `file_blobs_storage`). Ngoài ra Supabase-specific: `GRANT USAGE ON SCHEMA extensions TO vohoc_app` + `GRANT EXECUTE ON FUNCTION extensions.unaccent(regdictionary, text), extensions.unaccent(text) TO vohoc_app` (bắt buộc để generated column `search_vector` chạy dưới role này); `GRANT USAGE ON SCHEMA extensions` cần chạy riêng vì event trigger của Supabase chặn `GRANT ... ON ALL FUNCTIONS IN SCHEMA extensions`. `npm run db:migrate` với `.env.local` báo *"schema đã cập nhật, không có migration mới"*.
-- Database đã seed **dữ liệu demo** bằng `npm run db:seed:remote`: 6 người dùng (admin/moderator + 4 học viên, mật khẩu demo như README), 4 môn, 13 bài, 15 lời giải, 12 bình luận, 2 tệp mẫu trong `file_blobs`. Vì vậy **các tài khoản demo trong README đăng nhập được trên bản Vercel** — chỉ phù hợp demo; nếu dùng thật hãy đổi mật khẩu/ xoá tài khoản demo và seed dữ liệu riêng.
+- **Trạng thái hiện tại (sau khi xoá tài khoản demo — 29/12/2026):** toàn bộ 6 tài khoản demo (`an@vohoc.vn`, `linh@vohoc.vn`, `duc@vohoc.vn`, `ha@vohoc.vn`, `mod@vohoc.vn`, `admin@vohoc.vn`) đã bị xoá khỏi Supabase. Do khoá ngoại `ON DELETE CASCADE`, nội dung của họ cũng bị xoá theo: **0 users, 0 sessions, 0 posts, 0 solutions, 0 comments, 0 votes, 0 groups, 0 notifications, 0 reports, 0 moderation_logs, 0 collections, 0 bookmarks, 0 attachments, 0 file_blobs**. Phần dùng chung còn lại: **4 môn, 14 chương, 15 tag** (và 3 migration). Các tài khoản demo giờ **chỉ tồn tại ở seed PGlite local** (phục vụ dev/test).
+- Trên production: người dùng tự đăng ký tại `/register` (tài khoản mới mặc định role `user`); muốn có admin/mod hãy nâng quyền bằng SQL:
+  ```sql
+  UPDATE public.users SET role = 'admin' WHERE email = 'email-cua-ban';
+  ```
+- `npm run db:seed:remote` vẫn dùng được cho môi trường staging/demo riêng, nhưng **không chạy trên production thật** vì sẽ tạo lại các tài khoản demo có mật khẩu công khai.
 
 ## 4. Kết nối từ app
 
@@ -130,7 +135,7 @@ Không đặt `PGLITE_DATA_DIR`, `SEED_ON_EMPTY`, `STORAGE_LOCAL_DIR` trên Verc
 
 ### Kiểm chứng trên bản production (https://vo-hoc.vercel.app)
 
-- `GET /` → 200, hiển thị đúng dữ liệu demo từ Supabase; `GET /subjects/giai-tich-1` → 200.
+- (Trước khi xoá tài khoản demo) `GET /` → 200, hiển thị đúng dữ liệu demo từ Supabase; `GET /subjects/giai-tich-1` → 200.
 - `GET /api/posts?q=dao ham` → `total = 2`, bài đầu là "Đề thi giữa kỳ Giải tích 1 – HK1 2025–2026" (full-text chạy trên Postgres 17 của Supabase).
 - Tệp PDF mẫu (lưu trong `file_blobs`): khách tải được — 200 `application/pdf` 70.166 bytes, `Range: bytes=0-4` → 206 `bytes 0-4/70166` (`%PDF-`).
 - Đăng nhập `duc@vohoc.vn` → cookie `HttpOnly; Secure; SameSite=Lax`.
@@ -142,5 +147,5 @@ Không đặt `PGLITE_DATA_DIR`, `SEED_ON_EMPTY`, `STORAGE_LOCAL_DIR` trên Verc
 - Runtime production **không tự chạy migration** với PostgreSQL (`createDb` chỉ auto-migrate cho PGlite); migration mới phải chạy qua MCP/SQL Editor (role `postgres`) rồi mới deploy.
 - Push lên GitHub `main` (hoặc `vercel deploy --prod`) sẽ tạo deployment mới; biến môi trường Production đã cấu hình sẵn.
 - Nếu đổi mật khẩu `vohoc_app`, cập nhật lại `DATABASE_URL` trên Vercel (`vercel env add DATABASE_URL production --force ...`) và redeploy.
-- Tài khoản demo (kể cả `admin@vohoc.vn` / `Admin@12345`, `mod@vohoc.vn` / `Mod@12345`) đang công khai trong README và **hoạt động trên bản Vercel** — phù hợp cho demo/lớp học; trước khi dùng thật hãy đổi mật khẩu hoặc xoá các tài khoản demo.
+- **Không còn tài khoản demo trên production:** đăng nhập bằng `admin@vohoc.vn` / `Admin@12345`, `mod@vohoc.vn` / `Mod@12345`, `an@vohoc.vn`… trên bản Vercel trả `401 INVALID_CREDENTIALS`; khối "Tài khoản demo" ở `/login` chỉ hiện khi chạy `npm run dev` (hoặc đặt `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS=true`), bản production đã ẩn. Người dùng thật đăng ký qua `/register` rồi được nâng role bằng SQL như mục 3.
 - Rate limit đăng nhập/đăng ký là in-memory theo từng function instance trên Vercel (có thể bị nhân lên theo số instance) — với nhu cầu chống lạm dụng cao cần lớp rate limit ngoài (WAF/Upstash…).

@@ -129,7 +129,7 @@ Ký hiệu: **PASS** = có test tự động và/hoặc kiểm chứng thủ cô
 
 1. **Redirect sau streaming**: các trang guard dùng `redirect()` trong Server Component nên khi React đã flush loading UI, Next trả `200` + meta-refresh 1s thay vì `307`. Trải nghiệm vẫn đúng (trình duyệt tự chuyển), nhưng client HTTP thuần sẽ thấy 200. Nếu cần 307 sớm, có thể bổ sung kiểm tra role ở proxy (cần truy vấn session — hiện proxy chỉ kiểm tra cookie để giữ edge nhẹ).
 2. **Rate limit in-memory**: phù hợp single-instance; trên Vercel mỗi function instance có bộ đếm riêng — production nên bổ sung rate limit ở reverse proxy/WAF.
-3. **Seed demo trên production**: `npm run db:seed:remote` đã seed dữ liệu demo lên Supabase nên các tài khoản demo (kể cả admin/mod) đăng nhập được trên bản Vercel — chỉ phù hợp demo/lớp học; dùng thật cần đổi mật khẩu/xoá tài khoản demo.
+3. **Tài khoản demo**: đã xoá khỏi production (Supabase) cùng toàn bộ nội dung của họ — chỉ còn cây môn học/chương/tag; tài khoản demo chỉ tồn tại ở seed PGlite local cho dev/test. Khối "Tài khoản demo" ở `/login` chỉ hiển thị ở môi trường dev. `npm run db:seed:remote` chỉ dùng cho staging/demo riêng, không chạy trên production thật.
 4. **PGlite single-process**: không chạy đồng thời dev server và script DB trên cùng `.data/pgdata`.
 5. **E2E cần build trước**: `npm run test:e2e` đã gộp `next build`; Playwright cần Chromium (`npx playwright install chromium`).
 6. **Tệp lưu trong DB (`STORAGE_DRIVER=db`)**: tính vào hạn mức database Supabase (free 500 MB); nếu cần tải nhiều tệp lớn hãy chuyển sang `STORAGE_DRIVER=s3`.
