@@ -8,7 +8,7 @@ Nền tảng nơi sinh viên **đăng tài liệu / đề bài**, **nộp nhiề
 - Cây phân loại `Môn học → Chương/Chủ đề → Loại nội dung`.
 - Tìm kiếm full-text tiếng Việt **không dấu** (`đạo hàm` ≈ `dao ham`), lọc theo học kỳ, năm học, loại đề, độ khó, tag.
 
-> Tài liệu chi tiết: [Kiến trúc, DB & RBAC](docs/01-kien-truc-db-rbac.md) · [API Contract](docs/02-api-contract.md) · [QA Checklist](docs/03-qa-checklist.md)
+> Tài liệu chi tiết: [Kiến trúc, DB & RBAC](docs/01-kien-truc-db-rbac.md) · [API Contract](docs/02-api-contract.md) · [QA Checklist](docs/03-qa-checklist.md) · [Supabase project `vo-hoc`](docs/04-supabase.md)
 
 ---
 
@@ -44,6 +44,7 @@ npm run dev             # http://localhost:3000
 - Không cần cài PostgreSQL: DB mặc định là PGlite lưu tại `.data/pgdata`, tự migrate khi khởi động và tự seed khi rỗng.
 - File upload local nằm ở `storage/uploads/`.
 - Nên chạy `npm run db:reset` sau khi thay đổi seed/migration để có dữ liệu sạch.
+- **Nếu `.env.local` có `DATABASE_URL`** (ví dụ đang trỏ tới Supabase — xem [`docs/04-supabase.md`](docs/04-supabase.md)): app, `npm run db:migrate` và `npm run test:e2e` không dùng chung DB đó (E2E luôn dùng PGlite riêng); còn `db:reset`/`db:seed` sẽ từ chối chạy. Muốn quay lại PGlite local: xoá/tạm comment dòng `DATABASE_URL` trong `.env.local`. Database Supabase hiện là schema trống (chưa seed) — đăng ký tài khoản đầu tiên qua `/register` rồi nâng quyền admin bằng SQL.
 
 ### Tài khoản demo (seed)
 
@@ -96,13 +97,15 @@ Sao chép `.env.example` → `.env.local` khi cần. Các biến chính:
 
 ---
 
-## 5. Triển khai production (PostgreSQL + S3)
+## 5. Triển khai production (PostgreSQL / Supabase + S3)
 
-1. **Database**: tạo PostgreSQL ≥ 14 (cần extension `unaccent`), đặt `DATABASE_URL=postgresql://...`, rồi chạy:
+1. **Database**: tạo PostgreSQL ≥ 14 (cần extension `unaccent`), đặt `DATABASE_URL=postgresql://...` (trong `.env.local` hoặc biến môi trường), rồi chạy:
    ```bash
    npm run db:migrate
    ```
    Seed demo chỉ dành cho PGlite; với production hãy tạo dữ liệu thật (đăng ký tài khoản đầu tiên rồi nâng role admin bằng SQL: `UPDATE users SET role = 'admin' WHERE email = '...';`).
+
+   **Supabase**: dự án `vo-hoc` đã được tạo sẵn (ref `otbugelzvowtlprjelrc`, region `ap-southeast-1`) với schema đầy đủ và **đã khoá truy cập công khai**: RLS bật trên mọi bảng, không có policy cho `anon`/`authenticated`, thu hồi toàn bộ quyền của họ — gọi Data API bằng publishable/anon key trả `401 permission denied`. App kết nối Postgres trực tiếp qua pooler IPv4 bằng role backend riêng `vohoc_app` (chỉ DML + `BYPASSRLS`). Chi tiết, mô hình bảo mật và cách xoay mật khẩu: [`docs/04-supabase.md`](docs/04-supabase.md). Migration `0002_lockdown.sql` nằm trong `db/migrations/` để bất kỳ PostgreSQL nào khác cũng có thể áp dụng cùng cơ chế khoá.
 2. **Storage**: đặt `STORAGE_DRIVER=s3` và cấu hình bucket S3-compatible. Bucket nên để private; app ký URL PUT ngắn hạn để upload và redirect 302 tới presigned GET ngắn hạn khi xem file. Bảng `attachments.storage_key` lưu key đối tượng.
 3. **Secret**: bắt buộc đặt `AUTH_SECRET` / `UPLOAD_SIGNING_SECRET` (≥ 32 ký tự ngẫu nhiên), `NEXT_PUBLIC_APP_URL` đúng domain HTTPS. Cookie session tự bật `Secure` ở production.
 4. **Build & chạy**:
@@ -121,10 +124,11 @@ Sao chép `.env.example` → `.env.local` khi cần. Các biến chính:
 ## 6. Cấu trúc thư mục
 
 ```
-db/migrations/          0001_init.sql — schema + index + trigger (nguồn chân lý DB)
-scripts/                migrate.ts, seed.ts, reset.ts, e2e-server.ts
+db/migrations/          0001_init.sql — schema + index + FTS (nguồn chân lý DB)
+                        0002_lockdown.sql — bật RLS + thu hồi quyền anon/authenticated (khoá Data API Supabase)
+scripts/                migrate.ts, seed.ts, reset.ts, e2e-server.ts, load-env.ts
 seed-assets/            PDF/PNG mẫu cho seed
-docs/                   01 kiến trúc · 02 API contract · 03 QA checklist
+docs/                   01 kiến trúc · 02 API contract · 03 QA checklist · 04 Supabase (bảo mật DB)
 src/
   proxy.ts              Chặn nhanh khu vực cần đăng nhập + security headers
   app/                  Trang (App Router): /, /posts, /posts/[id], /posts/[id]/edit, /submit,

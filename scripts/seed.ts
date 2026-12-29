@@ -6,8 +6,10 @@
  */
 import { createDb } from '../src/lib/db';
 import { seedDatabase } from '../src/lib/db/seed';
+import { loadEnvLocal } from './load-env';
 
 async function main(): Promise<void> {
+  loadEnvLocal();
   if (process.env.DATABASE_URL?.trim()) {
     console.error(
       '[db:seed] Seed demo chỉ dành cho PGlite local. Hãy bỏ DATABASE_URL (hoặc dùng PGLITE_DATA_DIR) khi chạy seed.',

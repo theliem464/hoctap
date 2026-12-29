@@ -5,17 +5,34 @@
 -- và được PGlite nạp sẵn qua @electric-sql/pglite/contrib/unaccent).
 -- ============================================================================
 
-CREATE EXTENSION IF NOT EXISTS unaccent;
+-- Extension unaccent: Supabase cài trong schema `extensions`; PGlite/PostgreSQL thường cài trong `public`.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'unaccent') THEN
+    IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'extensions') THEN
+      CREATE EXTENSION unaccent WITH SCHEMA extensions;
+    ELSE
+      CREATE EXTENSION unaccent;
+    END IF;
+  END IF;
+END $$;
 
 -- unaccent() gốc là STABLE nên không dùng trực tiếp trong generated column / index.
 -- Wrapper IMMUTABLE dưới đây là pattern chuẩn của PostgreSQL cho full-text search.
-CREATE OR REPLACE FUNCTION immutable_unaccent(text)
-RETURNS text
-LANGUAGE sql
-IMMUTABLE
-PARALLEL SAFE
-STRICT
-AS $$ SELECT public.unaccent('public.unaccent', $1) $$;
+-- Thân hàm được sinh theo schema thực tế của extension (public hoặc extensions).
+DO $$
+DECLARE
+  ext_schema text;
+BEGIN
+  SELECT n.nspname INTO ext_schema
+    FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
+   WHERE e.extname = 'unaccent';
+  EXECUTE format(
+    'CREATE OR REPLACE FUNCTION public.immutable_unaccent(text) RETURNS text ' ||
+    'LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT SET search_path = '''' AS $fn$ SELECT %I.unaccent(%L, $1) $fn$',
+    ext_schema, ext_schema || '.unaccent'
+  );
+END $$;
 
 -- ---------------------------------------------------------------------------
 -- ENUMS

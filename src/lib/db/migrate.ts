@@ -9,12 +9,19 @@ const MIGRATIONS_DIR = path.join(process.cwd(), 'db', 'migrations');
  * Mỗi migration chạy trong transaction và được ghi nhận vào schema_migrations.
  */
 export async function runMigrations(db: Db, dir: string = MIGRATIONS_DIR): Promise<string[]> {
-  await db.exec(`
-    CREATE TABLE IF NOT EXISTS schema_migrations (
-      version text PRIMARY KEY,
-      applied_at timestamptz NOT NULL DEFAULT now()
-    );
-  `);
+  // Chỉ tạo bảng khi thật sự chưa có: role ứng dụng trên Supabase (vohoc_app) chỉ có quyền DML,
+  // không có CREATE trên schema public, nhưng vẫn cần chạy kiểm tra "đã đủ migration chưa".
+  const existing = await db.query<{ table: string | null }>(
+    `SELECT to_regclass('public.schema_migrations')::text AS "table"`,
+  );
+  if (!existing[0]?.table) {
+    await db.exec(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        version text PRIMARY KEY,
+        applied_at timestamptz NOT NULL DEFAULT now()
+      );
+    `);
+  }
 
   const files = (await fs.readdir(/*turbopackIgnore: true*/ dir)).filter((f) => f.endsWith('.sql')).sort();
   const appliedRows = await db.query<{ version: string }>('SELECT version FROM schema_migrations');

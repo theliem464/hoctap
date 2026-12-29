@@ -8,10 +8,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createDb } from '../src/lib/db';
 import { seedDatabase } from '../src/lib/db/seed';
+import { loadEnvLocal } from './load-env';
 
 async function main(): Promise<void> {
+  loadEnvLocal();
   if (process.env.DATABASE_URL?.trim()) {
-    console.error('[db:reset] Từ chối chạy khi DATABASE_URL đang được đặt — script này chỉ xóa PGlite local.');
+    console.error('[db:reset] Từ chối chạy khi DATABASE_URL đang được đặt (kể cả trong .env.local) — script này chỉ xóa PGlite local.');
+    console.error('           Muốn reset PGlite local: tạm bỏ DATABASE_URL khỏi .env.local (hoặc xóa dòng đó) rồi chạy lại.');
     console.error('           Với PostgreSQL thật, hãy tự backup rồi DROP/CREATE database và chạy `npm run db:migrate`.');
     process.exitCode = 1;
     return;

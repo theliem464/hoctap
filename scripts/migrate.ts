@@ -7,8 +7,10 @@
  */
 import { createDb } from '../src/lib/db';
 import { runMigrations } from '../src/lib/db/migrate';
+import { loadEnvLocal } from './load-env';
 
 async function main(): Promise<void> {
+  loadEnvLocal();
   const db = await createDb({ migrate: false });
   const target = db.driver === 'postgres' ? 'PostgreSQL (DATABASE_URL)' : 'PGlite (.data/pgdata)';
   try {

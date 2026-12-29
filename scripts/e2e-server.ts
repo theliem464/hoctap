@@ -34,6 +34,8 @@ async function main(): Promise<void> {
     env: {
       ...process.env,
       NODE_ENV: 'production',
+      // Ép rỗng để Next không lấy DATABASE_URL từ .env.local (E2E phải dùng PGlite riêng, không đụng DB thật).
+      DATABASE_URL: '',
       PGLITE_DATA_DIR: dataDir,
       STORAGE_DRIVER: 'local',
       STORAGE_LOCAL_DIR: storageDir,
