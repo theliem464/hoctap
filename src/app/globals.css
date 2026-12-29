@@ -1,0 +1,428 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', 'Be Vietnam Pro', Georgia, 'Times New Roman', serif;
+
+  --color-paper: #f6f1e6;
+  --color-paper-deep: #ece4d2;
+  --color-card: #fffdf8;
+  --color-ink: #14213d;
+  --color-ink-soft: #46506b;
+  --color-ink-muted: #737d95;
+  --color-line: #e4dccb;
+  --color-line-strong: #d2c7b0;
+  --color-cobalt: #2457d6;
+  --color-cobalt-dark: #1a43ac;
+  --color-cobalt-soft: #e8eefc;
+  --color-coral: #e76f51;
+  --color-coral-soft: #fdeae4;
+  --color-amber: #f4a261;
+  --color-amber-soft: #fdf1e2;
+  --color-sage: #0f8a7a;
+  --color-sage-soft: #e2f3f0;
+  --color-plum: #6d3fc0;
+  --color-plum-soft: #efe8fb;
+  --color-danger: #b83a2d;
+  --color-danger-soft: #fbe9e7;
+  --color-success: #1f7a3d;
+  --color-success-soft: #e5f4ea;
+
+  --shadow-card: 0 1px 2px rgba(20, 33, 61, 0.05), 0 12px 32px -20px rgba(20, 33, 61, 0.28);
+  --shadow-pop: 0 20px 55px -24px rgba(20, 33, 61, 0.45);
+  --shadow-lift: 0 2px 4px rgba(20, 33, 61, 0.06), 0 22px 45px -24px rgba(20, 33, 61, 0.4);
+
+  --radius-xl2: 1.25rem;
+
+  --animate-rise: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop 0.18s ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.97) translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background: #f8c8b8;
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  dialog::backdrop {
+    background: rgba(20, 33, 61, 0.5);
+    backdrop-filter: blur(3px);
+  }
+}
+
+@layer utilities {
+  .paper-grid {
+    background-image: radial-gradient(rgba(20, 33, 61, 0.1) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  .notebook-lines {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 31px,
+      rgba(36, 87, 214, 0.09) 31px,
+      rgba(36, 87, 214, 0.09) 32px
+    );
+  }
+
+  .tape {
+    position: relative;
+  }
+
+  .tape::before {
+    content: '';
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    width: 84px;
+    height: 20px;
+    transform: translateX(-50%) rotate(-2deg);
+    background: rgba(244, 162, 97, 0.55);
+    box-shadow: 0 1px 2px rgba(20, 33, 61, 0.12);
+    border-left: 1px dashed rgba(20, 33, 61, 0.18);
+    border-right: 1px dashed rgba(20, 33, 61, 0.18);
+    pointer-events: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Markdown + KaTeX (nội dung bài đăng, lời giải, bình luận)
+   --------------------------------------------------------------------------- */
+.prose-vohoc {
+  color: var(--color-ink);
+  font-size: 1rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.prose-vohoc > :first-child {
+  margin-top: 0;
+}
+
+.prose-vohoc > :last-child {
+  margin-bottom: 0;
+}
+
+.prose-vohoc h1,
+.prose-vohoc h2,
+.prose-vohoc h3,
+.prose-vohoc h4 {
+  color: var(--color-ink);
+  font-weight: 680;
+  line-height: 1.3;
+  margin: 1.6em 0 0.6em;
+}
+
+.prose-vohoc h1 {
+  font-size: 1.6rem;
+}
+
+.prose-vohoc h2 {
+  font-size: 1.32rem;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.prose-vohoc h3 {
+  font-size: 1.12rem;
+}
+
+.prose-vohoc h4 {
+  font-size: 1rem;
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+
+.prose-vohoc p {
+  margin: 0.85em 0;
+}
+
+.prose-vohoc a {
+  color: var(--color-cobalt);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.prose-vohoc a:hover {
+  color: var(--color-cobalt-dark);
+}
+
+.prose-vohoc strong {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.prose-vohoc ul,
+.prose-vohoc ol {
+  margin: 0.8em 0;
+  padding-left: 1.5em;
+}
+
+.prose-vohoc ul {
+  list-style: disc;
+}
+
+.prose-vohoc ol {
+  list-style: decimal;
+}
+
+.prose-vohoc li {
+  margin: 0.3em 0;
+  padding-left: 0.2em;
+}
+
+.prose-vohoc li::marker {
+  color: var(--color-coral);
+  font-weight: 600;
+}
+
+.prose-vohoc li > ul,
+.prose-vohoc li > ol {
+  margin: 0.25em 0;
+}
+
+.prose-vohoc blockquote {
+  margin: 1.1em 0;
+  padding: 0.7em 1.1em;
+  border-left: 4px solid var(--color-amber);
+  background: var(--color-amber-soft);
+  border-radius: 0 0.75rem 0.75rem 0;
+  color: var(--color-ink-soft);
+}
+
+.prose-vohoc blockquote p {
+  margin: 0.3em 0;
+}
+
+.prose-vohoc code {
+  font-family: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  background: #eef1f8;
+  color: #1b3a8f;
+  padding: 0.12em 0.4em;
+  border-radius: 0.35rem;
+  border: 1px solid #dde4f4;
+}
+
+.prose-vohoc pre {
+  margin: 1.1em 0;
+  padding: 1em 1.15em;
+  border-radius: 0.9rem;
+  background: #14213d;
+  color: #eef2fb;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.prose-vohoc pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.prose-vohoc table {
+  width: 100%;
+  margin: 1.1em 0;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  display: table;
+}
+
+.prose-vohoc thead {
+  background: var(--color-paper-deep);
+}
+
+.prose-vohoc th,
+.prose-vohoc td {
+  padding: 0.55em 0.8em;
+  border: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose-vohoc th {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.prose-vohoc tbody tr:nth-child(even) {
+  background: rgba(236, 228, 210, 0.3);
+}
+
+.prose-vohoc hr {
+  margin: 1.6em 0;
+  border: 0;
+  border-top: 1.5px dashed var(--color-line-strong);
+}
+
+.prose-vohoc img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.85rem;
+  border: 1px solid var(--color-line);
+  margin: 0.8em 0;
+}
+
+.prose-vohoc input[type='checkbox'] {
+  accent-color: var(--color-cobalt);
+  margin-right: 0.45em;
+  transform: translateY(1px);
+}
+
+.prose-vohoc .katex {
+  font-size: 1.06em;
+}
+
+.prose-vohoc .katex-display {
+  margin: 1.05em 0;
+  padding: 0.35em 0.25em;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.prose-vohoc .katex-display > .katex {
+  white-space: nowrap;
+}
+
+.prose-vohoc .katex-error {
+  color: var(--color-danger);
+  font-size: 0.9em;
+}
+
+.prose-compact {
+  font-size: 0.94rem;
+  line-height: 1.7;
+}
+
+.prose-compact p {
+  margin: 0.45em 0;
+}
+
+.prose-compact h1,
+.prose-compact h2,
+.prose-compact h3 {
+  font-size: 1.05rem;
+  margin: 1em 0 0.4em;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.prose-compact pre {
+  font-size: 0.8rem;
+  padding: 0.75em 0.9em;
+}
+
+/* Custom scrollbar nhẹ cho desktop */
+@media (min-width: 1024px) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #cfc4ae;
+    border-radius: 999px;
+    border: 3px solid var(--color-paper);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b5a88e;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
