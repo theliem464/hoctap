@@ -46,7 +46,7 @@ npm run dev             # http://localhost:3000
 - Không cần cài PostgreSQL: DB mặc định là PGlite lưu tại `.data/pgdata`, tự migrate khi khởi động và tự seed khi rỗng.
 - File upload local nằm ở `storage/uploads/`.
 - Nên chạy `npm run db:reset` sau khi thay đổi seed/migration để có dữ liệu sạch.
-- **Nếu `.env.local` có `DATABASE_URL`** (ví dụ đang trỏ tới Supabase — xem [`docs/04-supabase.md`](docs/04-supabase.md)): app dùng database đó; `npm run db:migrate` chạy với database đó; `npm run test:e2e` vẫn luôn dùng PGlite riêng; còn `db:reset`/`db:seed` sẽ từ chối chạy. Muốn quay lại PGlite local: xoá/tạm comment dòng `DATABASE_URL` trong `.env.local`. Trên Supabase (production) **đã xoá toàn bộ tài khoản demo cùng nội dung của họ**; chỉ còn cây phân loại dùng chung (4 môn, 14 chương, 15 tag) để người dùng mới đăng ký và đăng bài ngay.
+- **Nếu `.env.local` có `DATABASE_URL`** (ví dụ đang trỏ tới Supabase — xem [`docs/04-supabase.md`](docs/04-supabase.md)): app dùng database đó; `npm run db:migrate` chạy với database đó; `npm run test:e2e` vẫn luôn dùng PGlite riêng; còn `db:reset`/`db:seed` sẽ từ chối chạy. Muốn quay lại PGlite local: xoá/tạm comment dòng `DATABASE_URL` trong `.env.local`. Trên Supabase (production) **đã xoá toàn bộ tài khoản demo cùng nội dung của họ**; chỉ còn cây phân loại dùng chung (5 môn, 16 chương, 15 tag) để người dùng mới đăng ký và đăng bài ngay.
 
 ### Tài khoản demo (chỉ có ở seed local)
 

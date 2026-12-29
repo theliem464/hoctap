@@ -44,7 +44,7 @@ Ký hiệu: **PASS** = có test tự động và/hoặc kiểm chứng thủ cô
 | 2 | Schema đủ bảng bắt buộc: `subjects, chapters, posts, solutions, post_versions, tags, bookmarks, user_post_status, comments, votes, notifications` | PASS | `db/migrations/0001_init.sql` (23 bảng, gồm cả `solutions_versions`, `comment_versions`, `reports`, `moderation_logs`, `groups`…) |
 | 3 | Index tìm kiếm/lọc | PASS | 35 index: GIN `posts_search_vector_idx`, `posts_filter_idx`, `solutions_post_rank_idx`, `notifications_user_unread_idx`, unique vote/bookmark/collection-default… |
 | 4 | FTS tiếng Việt không dấu | PASS | `immutable_unaccent` + generated `search_vector`; test `'dao ham'` khớp "Đạo hàm", `'ma tran'` khớp tag "ma trận" |
-| 5 | Cây `Môn → Chương → Loại nội dung` | PASS | `src/app/subjects/[id]`, seed 4 môn + chương; `listSubjectsWithChapters` |
+| 5 | Cây `Môn → Chương → Loại nội dung` | PASS | `src/app/subjects/[id]`, seed 5 môn + chương; `listSubjectsWithChapters` |
 | 6 | Quan hệ 1–N đề → nhiều lời giải | PASS | `tests/integration/solutions.test.ts` (3 lời giải p1; thêm lời giải thứ 4) |
 | 7 | Versioning khi sửa | PASS | `post_versions`, `solution_versions`, `comment_versions`; test chỉ tăng version khi nội dung đổi |
 | 8 | Trạng thái học cá nhân | PASS | `user_post_status` + `PUT /api/posts/[id]/status`; test upsert + `doneCount` |

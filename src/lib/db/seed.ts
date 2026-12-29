@@ -119,7 +119,7 @@ export async function seedDatabase(
   const g1 = randomUUID();
   const g2 = randomUUID();
 
-  const subjectIds = { gt: randomUUID(), dstt: randomUUID(), vl: randomUUID(), ctdl: randomUUID() };
+  const subjectIds = { gt: randomUUID(), dstt: randomUUID(), vl: randomUUID(), ctdl: randomUUID(), tin: randomUUID() };
   const chapterIds = {
     c1: randomUUID(), c2: randomUUID(), c3: randomUUID(), c4: randomUUID(),
     c5: randomUUID(), c6: randomUUID(), c7: randomUUID(),
@@ -944,6 +944,7 @@ $$ I=\left[-x\cos x\right]_0^{\pi/2}+\int_0^{\pi/2}\cos x\,dx=0+\left[\sin x\rig
       { id: subjectIds.dstt, name: 'Đại số tuyến tính', slug: 'dai-so-tuyen-tinh', color: '#0f8a7a', icon: 'matrix', sort_order: 2, description: 'Ma trận, hệ phương trình, không gian vector và trị riêng.' },
       { id: subjectIds.vl, name: 'Vật lý đại cương', slug: 'vat-ly-dai-cuong', color: '#d9480f', icon: 'atom', sort_order: 3, description: 'Cơ học, điện từ và nhiệt học qua bài tập có lời giải.' },
       { id: subjectIds.ctdl, name: 'Cấu trúc dữ liệu & Giải thuật', slug: 'cau-truc-du-lieu-giai-thuat', color: '#6d3fc0', icon: 'binary', sort_order: 4, description: 'Phân tích thuật toán, cấu trúc dữ liệu, đồ thị và quy hoạch động.' },
+      { id: subjectIds.tin, name: 'Tin cơ sở', slug: 'tin-co-so', color: '#1f7a3d', icon: 'book', sort_order: 5, description: 'Máy tính, hệ điều hành, mạng máy tính, cơ sở dữ liệu và ứng dụng tin học cơ bản.' },
     ];
     for (const subj of subjectDefs) {
       await insertRow(tx, 'subjects', { ...subj, created_by: users.admin.id, created_at: ago(25), updated_at: ago(20) });

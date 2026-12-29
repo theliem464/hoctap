@@ -275,7 +275,7 @@ describe('quản trị: getAdminData & updateUserRole', () => {
   it('getAdminData: thống kê toàn hệ thống, danh sách người dùng (admin → mod → user), môn học kèm chương', async () => {
     const data = await getAdminData(ctx.db);
     expect(data.stats).toEqual({ users: 6, posts: 13, solutions: 15, pendingPosts: 2, openReports: 2 });
-    expect(data.subjects).toHaveLength(4);
+    expect(data.subjects).toHaveLength(5);
     const gt = data.subjects.find((s) => s.slug === 'giai-tich-1')!;
     expect(gt.name).toBe('Giải tích 1');
     expect(Array.isArray(gt.chapters)).toBe(true);
