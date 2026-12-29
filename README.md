@@ -2,6 +2,8 @@
 
 Nền tảng nơi sinh viên **đăng tài liệu / đề bài**, **nộp nhiều lời giải** dưới mỗi đề, **upvote**, **ghim đáp án chuẩn**, **thảo luận theo câu hỏi**, **lưu vào bộ sưu tập**, **theo dõi tiến độ ôn tập** và **kiểm duyệt nội dung** có kiểm soát.
 
+**Bản chạy production:** https://vo-hoc.vercel.app (Vercel) · database Supabase `vo-hoc` đã khoá Data API công khai · xem [`docs/04-supabase.md`](docs/04-supabase.md)
+
 - Giao diện tiếng Việt, phong cách "vở học" (academic notebook), desktop-first + responsive.
 - Markdown + LaTeX (KaTeX), xem trước PDF/ảnh/tài liệu ngay trong app.
 - Phân quyền `User / Moderator / Admin`; quyền riêng tư `Công khai / Nhóm-Lớp / Riêng tư`.
@@ -44,7 +46,7 @@ npm run dev             # http://localhost:3000
 - Không cần cài PostgreSQL: DB mặc định là PGlite lưu tại `.data/pgdata`, tự migrate khi khởi động và tự seed khi rỗng.
 - File upload local nằm ở `storage/uploads/`.
 - Nên chạy `npm run db:reset` sau khi thay đổi seed/migration để có dữ liệu sạch.
-- **Nếu `.env.local` có `DATABASE_URL`** (ví dụ đang trỏ tới Supabase — xem [`docs/04-supabase.md`](docs/04-supabase.md)): app, `npm run db:migrate` và `npm run test:e2e` không dùng chung DB đó (E2E luôn dùng PGlite riêng); còn `db:reset`/`db:seed` sẽ từ chối chạy. Muốn quay lại PGlite local: xoá/tạm comment dòng `DATABASE_URL` trong `.env.local`. Database Supabase hiện là schema trống (chưa seed) — đăng ký tài khoản đầu tiên qua `/register` rồi nâng quyền admin bằng SQL.
+- **Nếu `.env.local` có `DATABASE_URL`** (ví dụ đang trỏ tới Supabase — xem [`docs/04-supabase.md`](docs/04-supabase.md)): app dùng database đó; `npm run db:migrate` chạy với database đó; `npm run test:e2e` vẫn luôn dùng PGlite riêng; còn `db:reset`/`db:seed` sẽ từ chối chạy. Muốn quay lại PGlite local: xoá/tạm comment dòng `DATABASE_URL` trong `.env.local`. Database Supabase đã seed sẵn dữ liệu demo (cùng tài khoản demo như trên) bằng `npm run db:seed:remote`.
 
 ### Tài khoản demo (seed)
 

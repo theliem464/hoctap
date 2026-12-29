@@ -1,6 +1,6 @@
 # 03 — QA Checklist (PASS/FAIL có bằng chứng)
 
-Ngày kiểm chứng: **29/12/2026** · Môi trường: Windows, Node 26.15.0, Next.js 16.5.3, PGlite in-memory cho test, Playwright Chromium (headless).
+Ngày kiểm chứng: **29/12/2026** · Môi trường: Windows, Node 26.15.0, Next.js 16.5.3, PGlite in-memory cho test, Playwright Chromium (headless); production: **Vercel** (`https://vo-hoc.vercel.app`) + **Supabase Postgres 17.12** (`otbugelzvowtlprjelrc`).
 
 ## 1. Kết quả tự động (tổng hợp)
 
@@ -113,13 +113,27 @@ Ký hiệu: **PASS** = có test tự động và/hoặc kiểm chứng thủ cô
 | Đăng nhập `an` → `/submit`, `/collections`, `/groups`, `/notifications` trả 200; `/moderation`/`/admin` hiển thị chuyển hướng về `/` | PASS | `curl` + E2E |
 | Upload thật (multipart) qua UI? | N/A | UI dùng presigned PUT `fetch` tới `/api/uploads/local/[id]`; luồng server được test integration đầy đủ |
 
+### 2.7. Kiểm chứng production — Vercel + Supabase (https://vo-hoc.vercel.app)
+
+| Hạng mục | Kết quả | Bằng chứng |
+| --- | :---: | --- |
+| Deploy Vercel (Next.js 16.5.3, production) | PASS | `vercel deploy --prod` thành công; production URL `https://vo-hoc.vercel.app`; repo GitHub đã nối để auto-deploy |
+| Database Supabase (Postgres 17.12, pooler IPv4, role `vohoc_app`) | PASS | Dữ liệu demo đọc được từ Vercel (4 môn, 13 bài, 15 lời giải); ghi thử (bài + tệp) thành công rồi đã dọn sạch |
+| Người ngoài không xem được DB | PASS | 24/24 bảng bật RLS, 0 policy; `anon`/`authenticated` bị REVOKE toàn bộ; gọi `/rest/v1/users`, `/posts`, `/file_blobs` bằng anon JWT / publishable key → **401 `42501 permission denied`** |
+| Full-text không dấu trên Supabase | PASS | `GET https://vo-hoc.vercel.app/api/posts?q=dao%20ham` → `total = 2` |
+| Upload bền vững trên serverless (`STORAGE_DRIVER=db`) | PASS | presign 201 → PUT `/api/uploads/db/<id>` 200 → finalize 200 → tạo bài pending 201 (Vercel); tệp PDF mẫu: 200 `application/pdf` 70.166 bytes, Range 206; tệp mới: khách 404, chủ bài 200 (bytes khớp), mod 200, Range 206 |
+| Cookie đăng nhập production | PASS | `HttpOnly; Secure; SameSite=Lax` trên HTTPS của Vercel |
+| Không rò secret qua repo | PASS | `git grep` các secret (DB password, AUTH_SECRET, UPLOAD_SIGNING_SECRET) trong file tracked → không có; `.env.local`, `.vercel/` đã gitignore; biến Vercel lưu dạng Secret |
+
 ## 3. Hạn chế đã biết (không chặn MVP)
 
 1. **Redirect sau streaming**: các trang guard dùng `redirect()` trong Server Component nên khi React đã flush loading UI, Next trả `200` + meta-refresh 1s thay vì `307`. Trải nghiệm vẫn đúng (trình duyệt tự chuyển), nhưng client HTTP thuần sẽ thấy 200. Nếu cần 307 sớm, có thể bổ sung kiểm tra role ở proxy (cần truy vấn session — hiện proxy chỉ kiểm tra cookie để giữ edge nhẹ).
-2. **Rate limit in-memory**: phù hợp single-instance; production nên bổ sung rate limit ở reverse proxy/WAF.
-3. **Seed demo chỉ chạy PGlite**: production cần dữ liệu thật hoặc script seed riêng cho PostgreSQL.
+2. **Rate limit in-memory**: phù hợp single-instance; trên Vercel mỗi function instance có bộ đếm riêng — production nên bổ sung rate limit ở reverse proxy/WAF.
+3. **Seed demo trên production**: `npm run db:seed:remote` đã seed dữ liệu demo lên Supabase nên các tài khoản demo (kể cả admin/mod) đăng nhập được trên bản Vercel — chỉ phù hợp demo/lớp học; dùng thật cần đổi mật khẩu/xoá tài khoản demo.
 4. **PGlite single-process**: không chạy đồng thời dev server và script DB trên cùng `.data/pgdata`.
 5. **E2E cần build trước**: `npm run test:e2e` đã gộp `next build`; Playwright cần Chromium (`npx playwright install chromium`).
+6. **Tệp lưu trong DB (`STORAGE_DRIVER=db`)**: tính vào hạn mức database Supabase (free 500 MB); nếu cần tải nhiều tệp lớn hãy chuyển sang `STORAGE_DRIVER=s3`.
+7. **Migration production**: app không tự chạy migration với PostgreSQL; migration mới phải chạy bằng role `postgres` (MCP/SQL Editor) vì `vohoc_app` không có quyền DDL.
 
 ## 4. Cách chạy lại toàn bộ kiểm chứng
 
