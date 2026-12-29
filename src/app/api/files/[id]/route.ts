@@ -3,7 +3,14 @@ import { withOptionalAuth } from '@/lib/auth/api';
 import { getDb } from '@/lib/db';
 import { err } from '@/lib/errors';
 import { getFileForViewer } from '@/lib/services/uploads';
-import { createS3PresignedGet, getStorageDriver, readLocalFile, statLocalFile } from '@/lib/storage';
+import {
+  createS3PresignedGet,
+  getStorageDriver,
+  readDbBlob,
+  readLocalFile,
+  statDbBlob,
+  statLocalFile,
+} from '@/lib/storage';
 
 export const runtime = 'nodejs';
 
@@ -30,7 +37,11 @@ export const GET = withOptionalAuth<{ id: string }>(async (request: NextRequest,
     return NextResponse.redirect(url, 302);
   }
 
-  const stat = await statLocalFile(file.storageKey);
+  // local: đọc từ đĩa; db: đọc từ bảng file_blobs (Vercel/serverless không có đĩa bền vững).
+  const driver = getStorageDriver();
+  const readRange = (start: number, end: number): Promise<Uint8Array> =>
+    driver === 'db' ? readDbBlob(db, file.storageKey, start, end) : readLocalFile(file.storageKey, start, end);
+  const stat = driver === 'db' ? await statDbBlob(db, file.storageKey) : await statLocalFile(file.storageKey);
   if (!stat) throw err.notFound('Tệp không còn tồn tại trên máy chủ.');
   const size = stat.size;
   const baseHeaders: Record<string, string> = {
@@ -43,7 +54,7 @@ export const GET = withOptionalAuth<{ id: string }>(async (request: NextRequest,
 
   const rangeHeader = request.headers.get('range');
   if (!rangeHeader) {
-    const bytes = await readLocalFile(file.storageKey, 0, size - 1);
+    const bytes = await readRange(0, size - 1);
     return new NextResponse(Buffer.from(bytes), {
       status: 200,
       headers: { ...baseHeaders, 'Content-Length': String(size) },
@@ -67,7 +78,7 @@ export const GET = withOptionalAuth<{ id: string }>(async (request: NextRequest,
   if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= size) {
     return new NextResponse(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
   }
-  const bytes = await readLocalFile(file.storageKey, start, end);
+  const bytes = await readRange(start, end);
   return new NextResponse(Buffer.from(bytes), {
     status: 206,
     headers: {

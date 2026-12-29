@@ -7,7 +7,7 @@ Ngày kiểm chứng: **29/12/2026** · Môi trường: Windows, Node 26.15.0, N
 | Lệnh | Kết quả | Bằng chứng |
 | --- | --- | --- |
 | `npm run typecheck` (`tsc --noEmit`) | **PASS** | Không lỗi; TypeScript strict, không `any` ngầm trong code ứng dụng |
-| `npm test` (Vitest) | **PASS — 204/204 test, 15 file** | 6 file unit + 9 file integration (gồm 8 test gọi thẳng HTTP route handlers); ~22s |
+| `npm test` (Vitest) | **PASS — 210/210 test, 16 file** | 6 file unit + 10 file integration (gồm 8 test gọi thẳng HTTP route handlers + 6 test `STORAGE_DRIVER=db`); ~22s |
 | `npm run test:e2e` (Playwright, Chromium) | **PASS — 9/9 kịch bản** | Chạy trên `next start` production + DB seed riêng `.data/e2e-pgdata`; ~30s |
 | `npm run build` (Next.js/Turbopack) | **PASS** | Compiled successfully; **không còn cảnh báo** động filesystem (`turbopackIgnore` ở migrate/seed/storage/e2e) |
 
@@ -29,6 +29,7 @@ Ngày kiểm chứng: **29/12/2026** · Môi trường: Windows, Node 26.15.0, N
 | `tests/integration/moderation.test.ts` | 15 | dữ liệu kiểm duyệt seed, tạo báo cáo/trùng báo cáo, approve/reject/hide/restore + chuyển trạng thái sai → 409, hide_target đóng **mọi** báo cáo & notify **mọi** reporter, dismiss, log, đếm khớp DB |
 | `tests/integration/collections-notifications.test.ts` | 17 | bộ sưu tập mặc định, tạo/sửa/xóa + trùng tên, quyền sở hữu, bookmark idempotent + privacy, trạng thái học + doneCount, thông báo (list/unread/limit/mark ids/all) cô lập theo user |
 | `tests/integration/groups-admin.test.ts` | 12 | liệt kê nhóm, tạo/sửa/xóa nhóm + cascade, thêm/xóa thành viên theo email (trim/hoa thường/CANNOT_REMOVE_OWNER), admin stats + đổi vai trò + log `change_role` + CANNOT_DEMOTE_SELF |
+| `tests/integration/uploads-db.test.ts` | 6 | **STORAGE_DRIVER=db** (bytes lưu trong bảng `file_blobs`, dùng cho Vercel/serverless): presign URL `/api/uploads/db/<id>` ký HMAC, driver local từ chối, kiểm token/hạn/content-type/size/magic bytes, ghi/đọc blob theo khoảng (Range), finalize idempotent, cleanup phiên hết hạn, gắn vào bài pending, quyền xem file theo privacy (kể cả bài private với mod/admin), đọc lại bytes khớp 100% |
 | `tests/integration/api-routes.test.ts` | 8 | **tầng HTTP thật** (NextRequest → route handler → NextResponse, singleton `getDb()` trỏ PGlite tạm): `GET /api/posts` (scope/collectionId/moderation bị bỏ qua), ID sai → 404, login sai/đúng + Set-Cookie `HttpOnly; SameSite=Lax`, `/api/auth/me`, `POST /api/posts` 401/403 Origin/400 JSON/422/201 (an published, duc pending), `/api/moderation` 401/403/200, `PATCH /api/admin/users/[id]` 403/422/200/409 `CANNOT_DEMOTE_SELF`, nộp lời giải + tự vote 403 + vote 200, báo cáo 201/409/404, presign 415/413 → PUT local → finalize → gắn bài pending → `/api/files/[id]` 404/200 + Range 206 |
 
 ## 2. Checklist theo yêu cầu
@@ -129,4 +130,4 @@ npm run test:e2e
 npm run build
 ```
 
-Kỳ vọng: typecheck sạch; **204/204** unit+integration PASS; **9/9** E2E PASS; build thành công không cảnh báo.
+Kỳ vọng: typecheck sạch; **210/210** unit+integration PASS; **9/9** E2E PASS; build thành công không cảnh báo.

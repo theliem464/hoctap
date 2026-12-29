@@ -90,23 +90,26 @@ Sao chép `.env.example` → `.env.local` khi cần. Các biến chính:
 | `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | URL công khai của app |
 | `DATABASE_URL` | — | Đặt → dùng PostgreSQL thật; bỏ trống → PGlite tại `.data/pgdata` |
 | `PGLITE_DATA_DIR` | `.data/pgdata` | Thư mục dữ liệu PGlite |
-| `STORAGE_DRIVER` | `local` | `local` hoặc `s3` |
+| `STORAGE_DRIVER` | `local` | `local` (đĩa), `s3` (S3-compatible) hoặc `db` (bytes trong PostgreSQL — dùng cho Vercel/serverless) |
 | `STORAGE_LOCAL_DIR` | `storage/uploads` | Thư mục lưu file khi `local` |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE`, `S3_PUBLIC_ENDPOINT` | — | Chỉ cần khi `STORAGE_DRIVER=s3` (AWS S3, R2, MinIO…) |
 | `SEED_ON_EMPTY` | `true` | `false` để tắt tự seed khi PGlite rỗng |
 
 ---
 
-## 5. Triển khai production (PostgreSQL / Supabase + S3)
+## 5. Triển khai production (PostgreSQL / Supabase + S3 / Vercel)
 
 1. **Database**: tạo PostgreSQL ≥ 14 (cần extension `unaccent`), đặt `DATABASE_URL=postgresql://...` (trong `.env.local` hoặc biến môi trường), rồi chạy:
    ```bash
    npm run db:migrate
    ```
-   Seed demo chỉ dành cho PGlite; với production hãy tạo dữ liệu thật (đăng ký tài khoản đầu tiên rồi nâng role admin bằng SQL: `UPDATE users SET role = 'admin' WHERE email = '...';`).
+   Với PostgreSQL thật, app **không tự chạy migration lúc khởi động** (chỉ PGlite local/test tự migrate) — luôn chạy `npm run db:migrate` (hoặc MCP/SQL Editor với Supabase) trước khi start. Muốn có dữ liệu demo trên PostgreSQL/Supabase: `npm run db:seed:remote` (idempotent, đồng thời lưu 2 tệp mẫu vào `file_blobs`); nếu không, hãy đăng ký tài khoản đầu tiên rồi nâng role admin bằng SQL: `UPDATE users SET role = 'admin' WHERE email = '...';`.
 
    **Supabase**: dự án `vo-hoc` đã được tạo sẵn (ref `otbugelzvowtlprjelrc`, region `ap-southeast-1`) với schema đầy đủ và **đã khoá truy cập công khai**: RLS bật trên mọi bảng, không có policy cho `anon`/`authenticated`, thu hồi toàn bộ quyền của họ — gọi Data API bằng publishable/anon key trả `401 permission denied`. App kết nối Postgres trực tiếp qua pooler IPv4 bằng role backend riêng `vohoc_app` (chỉ DML + `BYPASSRLS`). Chi tiết, mô hình bảo mật và cách xoay mật khẩu: [`docs/04-supabase.md`](docs/04-supabase.md). Migration `0002_lockdown.sql` nằm trong `db/migrations/` để bất kỳ PostgreSQL nào khác cũng có thể áp dụng cùng cơ chế khoá.
-2. **Storage**: đặt `STORAGE_DRIVER=s3` và cấu hình bucket S3-compatible. Bucket nên để private; app ký URL PUT ngắn hạn để upload và redirect 302 tới presigned GET ngắn hạn khi xem file. Bảng `attachments.storage_key` lưu key đối tượng.
+2. **Storage** — chọn 1 trong 3 driver qua `STORAGE_DRIVER`:
+   - `local` (mặc định): đĩa cục bộ `storage/uploads` — chỉ dùng khi máy chủ có đĩa bền vững.
+   - `s3`: bucket S3-compatible private; app ký URL PUT ngắn hạn để upload và redirect 302 tới presigned GET khi xem file.
+   - `db`: lưu bytes trong PostgreSQL (bảng `file_blobs`, migration `0003_file_blobs.sql`) — **dùng cho Vercel/serverless** vì filesystem ở đó tạm thời và không chia sẻ giữa các function instance. Vẫn là quy trình presign → PUT (`/api/uploads/db/[id]` ký HMAC, kiểm MIME/size/magic bytes) → finalize → gắn `attachmentIds`; xem file qua `/api/files/[id]` có kiểm tra quyền + Range 206.
 3. **Secret**: bắt buộc đặt `AUTH_SECRET` / `UPLOAD_SIGNING_SECRET` (≥ 32 ký tự ngẫu nhiên), `NEXT_PUBLIC_APP_URL` đúng domain HTTPS. Cookie session tự bật `Secure` ở production.
 4. **Build & chạy**:
    ```bash
@@ -114,10 +117,15 @@ Sao chép `.env.example` → `.env.local` khi cần. Các biến chính:
    npm run build
    npm run start
    ```
-5. **Lưu ý vận hành**:
+5. **Vercel** (xem thêm [`docs/04-supabase.md`](docs/04-supabase.md) mục Vercel):
+   - Import repo GitHub `theliem464/hoctap` (hoặc `npx vercel link && npx vercel deploy --prod`) — framework Next.js, build `npm run build`, Node ≥ 20.9.
+   - Biến môi trường Production: `DATABASE_URL` (Supabase pooler + role `vohoc_app`), `AUTH_SECRET`, `UPLOAD_SIGNING_SECRET`, `STORAGE_DRIVER=db`, `NEXT_PUBLIC_APP_URL=https://<domain-vercel>`.
+   - Không đặt `PGLITE_DATA_DIR` / `SEED_ON_EMPTY` trên Vercel. Không đưa `.env.local` lên repo.
+6. **Lưu ý vận hành**:
    - Rate limit đăng nhập/đăng ký là in-memory (phù hợp 1 instance); production nên đặt thêm rate limit ở reverse proxy/WAF.
    - PGlite chỉ dùng cho local/test (một tiến trình truy cập `.data/pgdata`).
    - Seed tự động chỉ chạy với PGlite khi DB rỗng.
+   - `STORAGE_DRIVER=db` lưu tệp trong DB: với Supabase free tier, dung lượng tệp tính vào hạn mức database (500 MB) — phù hợp demo/lớp học nhỏ; nếu cần tải nhiều tệp lớn hãy chuyển sang `s3`.
 
 ---
 
@@ -126,7 +134,8 @@ Sao chép `.env.example` → `.env.local` khi cần. Các biến chính:
 ```
 db/migrations/          0001_init.sql — schema + index + FTS (nguồn chân lý DB)
                         0002_lockdown.sql — bật RLS + thu hồi quyền anon/authenticated (khoá Data API Supabase)
-scripts/                migrate.ts, seed.ts, reset.ts, e2e-server.ts, load-env.ts
+                        0003_file_blobs.sql — bảng file_blobs cho STORAGE_DRIVER=db (Vercel/serverless)
+scripts/                migrate.ts, seed.ts, seed-remote.ts, reset.ts, e2e-server.ts, load-env.ts
 seed-assets/            PDF/PNG mẫu cho seed
 docs/                   01 kiến trúc · 02 API contract · 03 QA checklist · 04 Supabase (bảo mật DB)
 src/
@@ -147,8 +156,8 @@ src/
     format.ts, slug.ts, url.ts, rate-limit.ts, notification-link.ts, constants.ts, errors.ts
 tests/
   unit/                 password, upload-token, rbac, validation, file-types, format
-  integration/          auth, uploads, posts, solutions, comments, moderation,
-                        collections-notifications, groups-admin (service + PGlite in-memory),
+  integration/          auth, uploads, uploads-db (STORAGE_DRIVER=db), posts, solutions, comments,
+                        moderation, collections-notifications, groups-admin (service + PGlite in-memory),
                         api-routes (gọi thẳng HTTP route handlers: 401/403/404/409/413/415/422, Origin, cookie)
   e2e/smoke.spec.ts     Playwright: khách, đăng ký/đăng nhập, đăng bài, lời giải, vote,
                         bình luận, bộ sưu tập, thông báo, kiểm duyệt, phân quyền trang
@@ -176,7 +185,7 @@ tests/
 
 ```bash
 npm run typecheck
-npm test            # 204 test: unit + integration (gồm 8 test tầng HTTP route handler)
+npm test            # 210 test: unit + integration (gồm 8 test HTTP route handler + 6 test STORAGE_DRIVER=db)
 npm run test:e2e    # 9 kịch bản Chromium trên bản build production + DB seed riêng
 ```
 

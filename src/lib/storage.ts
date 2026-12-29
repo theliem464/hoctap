@@ -1,11 +1,21 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import type { DbClient } from './db/types';
 import { getFileRule } from './file-types';
 
-export type StorageDriver = 'local' | 's3';
+/**
+ * - local: filesystem cục bộ (dev, self-host có đĩa bền vững)
+ * - s3:    bất kỳ S3-compatible nào (presigned PUT/GET)
+ * - db:    lưu bytes trong PostgreSQL (bảng file_blobs) — dùng cho serverless (Vercel)
+ *          nơi filesystem tạm và không chia sẻ giữa các function instance.
+ */
+export type StorageDriver = 'local' | 's3' | 'db';
 
 export function getStorageDriver(): StorageDriver {
-  return process.env.STORAGE_DRIVER?.toLowerCase() === 's3' ? 's3' : 'local';
+  const raw = process.env.STORAGE_DRIVER?.toLowerCase();
+  if (raw === 's3') return 's3';
+  if (raw === 'db') return 'db';
+  return 'local';
 }
 
 export function getLocalStorageDir(): string {
@@ -69,6 +79,50 @@ export async function deleteLocalFile(key: string): Promise<void> {
   } catch {
     /* file có thể đã bị xoá */
   }
+}
+
+// ---------------------------------------------------------------------------
+// PostgreSQL blob (STORAGE_DRIVER=db) — bền vững trên serverless, không cần dịch vụ ngoài
+// ---------------------------------------------------------------------------
+function toBytes(value: unknown): Uint8Array {
+  if (value instanceof Uint8Array) return value;
+  if (typeof value === 'string') {
+    // pg trả bytea dạng Buffer; một số driver có thể trả chuỗi hex "\x..." hoặc escape.
+    if (value.startsWith('\\x')) return Buffer.from(value.slice(2), 'hex');
+    return Buffer.from(value, 'binary');
+  }
+  return new Uint8Array();
+}
+
+export async function writeDbBlob(db: DbClient, key: string, bytes: Uint8Array): Promise<void> {
+  const safeKey = assertSafeStorageKey(key);
+  await db.query(
+    `INSERT INTO file_blobs (storage_key, bytes, size_bytes) VALUES ($1, $2, $3)
+     ON CONFLICT (storage_key) DO UPDATE SET bytes = EXCLUDED.bytes, size_bytes = EXCLUDED.size_bytes`,
+    [safeKey, Buffer.from(bytes), bytes.length],
+  );
+}
+
+export async function statDbBlob(db: DbClient, key: string): Promise<{ size: number } | null> {
+  const rows = await db.query<{ size: number | string }>(
+    'SELECT size_bytes AS size FROM file_blobs WHERE storage_key = $1',
+    [assertSafeStorageKey(key)],
+  );
+  return rows[0] ? { size: Number(rows[0].size) } : null;
+}
+
+/** Đọc một đoạn [start, end] (bao gồm hai đầu) của blob — dùng `substring(bytea from ... for ...)` 1-based. */
+export async function readDbBlob(db: DbClient, key: string, start: number, end: number): Promise<Uint8Array> {
+  const length = Math.max(0, end - start + 1);
+  const rows = await db.query<{ part: unknown }>(
+    `SELECT substring(bytes FROM $2::int + 1 FOR $3::int) AS part FROM file_blobs WHERE storage_key = $1`,
+    [assertSafeStorageKey(key), start, length],
+  );
+  return rows[0] ? toBytes(rows[0].part) : new Uint8Array();
+}
+
+export async function deleteDbBlob(db: DbClient, key: string): Promise<void> {
+  await db.query('DELETE FROM file_blobs WHERE storage_key = $1', [assertSafeStorageKey(key)]);
 }
 
 // ---------------------------------------------------------------------------

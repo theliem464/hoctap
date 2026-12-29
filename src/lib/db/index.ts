@@ -131,7 +131,10 @@ export async function createDb(options: CreateDbOptions = {}): Promise<Db> {
     db = await createPgliteDb(dataDir);
   }
 
-  if (options.migrate !== false) {
+  // PGlite local/test: tự chạy migration khi khởi tạo (trừ khi migrate=false).
+  // PostgreSQL thật (production/Supabase): chỉ chạy migration khi được yêu cầu rõ ràng (migrate: true)
+  // hoặc qua `npm run db:migrate` — runtime serverless không đọc file migration và không cần quyền DDL.
+  if (options.migrate === true || (options.migrate !== false && db.driver !== 'postgres')) {
     await runMigrations(db);
   }
 

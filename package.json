@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",
     "db:seed": "tsx scripts/seed.ts",
+    "db:seed:remote": "tsx scripts/seed-remote.ts",
     "db:reset": "tsx scripts/reset.ts",
     "db:migrate": "tsx scripts/migrate.ts"
   },

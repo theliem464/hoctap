@@ -8,7 +8,9 @@ import {
   createS3PresignedPut,
   getStorageDriver,
   s3HeadObject,
+  statDbBlob,
   statLocalFile,
+  writeDbBlob,
   writeLocalFile,
 } from '../storage';
 import { signUploadPayload, verifyUploadPayload } from '../upload-token';
@@ -99,11 +101,13 @@ export async function presignUpload(db: DbClient, user: SessionUser, input: Pres
   );
 
   let uploadUrl: string;
-  if (getStorageDriver() === 's3') {
+  const driver = getStorageDriver();
+  if (driver === 's3') {
     uploadUrl = await createS3PresignedPut({ key: storageKey, mimeType, sizeBytes: input.sizeBytes, expiresIn: UPLOAD_TTL_SECONDS });
   } else {
     const token = signUploadPayload({ uploadId: id, userId: user.id, mimeType, sizeBytes: input.sizeBytes, expires: expiresEpoch });
-    uploadUrl = `/api/uploads/local/${id}?expires=${expiresEpoch}&token=${token}`;
+    // local: ghi ra đĩa; db: ghi vào PostgreSQL (serverless/Vercel) — cùng cơ chế HMAC token.
+    uploadUrl = `/api/uploads/${driver === 'db' ? 'db' : 'local'}/${id}?expires=${expiresEpoch}&token=${token}`;
   }
 
   return {
@@ -117,12 +121,25 @@ export async function presignUpload(db: DbClient, user: SessionUser, input: Pres
   };
 }
 
-/** Xử lý PUT file cho driver local (URL đã được ký HMAC). */
-export async function handleLocalUpload(
+export interface InlineUploadParams {
+  uploadId: string;
+  token: string;
+  expires: number;
+  contentType: string | null;
+  bytes: Uint8Array;
+  nowSeconds?: number;
+}
+
+/**
+ * Xử lý PUT file cho các driver "inline" (local / db): URL đã được ký HMAC, server nhận bytes,
+ * kiểm tra token + hạn + Content-Type + kích thước + magic bytes rồi mới ghi vào kho lưu trữ.
+ */
+async function handleInlineUpload(
   db: DbClient,
-  params: { uploadId: string; token: string; expires: number; contentType: string | null; bytes: Uint8Array; nowSeconds?: number },
+  driver: 'local' | 'db',
+  params: InlineUploadParams,
 ): Promise<{ ok: true; uploadId: string }> {
-  if (getStorageDriver() !== 'local') throw err.notFound();
+  if (getStorageDriver() !== driver) throw err.notFound();
   const rows = await db.query<AttachmentRow>(
     `SELECT id, uploader_id AS "uploaderId", file_name AS "fileName", storage_key AS "storageKey",
             mime_type AS "mimeType", size_bytes AS "sizeBytes", kind, status, expires_at AS "expiresAt"
@@ -158,9 +175,20 @@ export async function handleLocalUpload(
     throw err.unsupported('UNSUPPORTED_MEDIA_TYPE', 'Nội dung tệp không khớp với định dạng đã khai báo.');
   }
 
-  await writeLocalFile(row.storageKey, params.bytes);
+  if (driver === 'db') await writeDbBlob(db, row.storageKey, params.bytes);
+  else await writeLocalFile(row.storageKey, params.bytes);
   await db.query(`UPDATE attachments SET status = 'ready', expires_at = NULL WHERE id = $1 AND status = 'pending'`, [row.id]);
   return { ok: true, uploadId: row.id };
+}
+
+/** PUT file cho driver local (filesystem). */
+export async function handleLocalUpload(db: DbClient, params: InlineUploadParams): Promise<{ ok: true; uploadId: string }> {
+  return handleInlineUpload(db, 'local', params);
+}
+
+/** PUT file cho driver db (lưu bytes trong bảng file_blobs — dùng cho Vercel/serverless). */
+export async function handleDbUpload(db: DbClient, params: InlineUploadParams): Promise<{ ok: true; uploadId: string }> {
+  return handleInlineUpload(db, 'db', params);
 }
 
 /** Xác nhận upload sau khi client PUT thành công (local hoặc S3) và trả metadata attachment. */
@@ -182,7 +210,8 @@ export async function finalizeUpload(db: DbClient, uploadId: string, user: Sessi
   const rule = getFileRule(row.mimeType);
   if (!rule) throw err.unsupported('UNSUPPORTED_MEDIA_TYPE', 'Định dạng tệp không được hỗ trợ.');
 
-  if (getStorageDriver() === 's3') {
+  const driver = getStorageDriver();
+  if (driver === 's3') {
     const head = await s3HeadObject(row.storageKey);
     if (!head) throw err.conflict('UPLOAD_NOT_READY', 'Chưa nhận được tệp trên storage. Vui lòng thử tải lên lại.');
     if (head.contentLength !== num(row.sizeBytes) || head.contentLength > rule.maxBytes) {
@@ -192,6 +221,10 @@ export async function finalizeUpload(db: DbClient, uploadId: string, user: Sessi
     if (headMime && headMime !== row.mimeType) {
       throw err.unsupported('UNSUPPORTED_MEDIA_TYPE', 'Content-Type trên storage không khớp với khai báo.');
     }
+  } else if (driver === 'db') {
+    const stat = await statDbBlob(db, row.storageKey);
+    if (!stat) throw err.conflict('UPLOAD_NOT_READY', 'Chưa nhận được tệp. Vui lòng thử tải lên lại.');
+    if (stat.size !== num(row.sizeBytes)) throw err.badRequest('Kích thước tệp không khớp với khai báo.');
   } else {
     const stat = await statLocalFile(row.storageKey);
     if (!stat) throw err.conflict('UPLOAD_NOT_READY', 'Chưa nhận được tệp. Vui lòng thử tải lên lại.');
